@@ -1,4 +1,5 @@
-SOURCE=src
+TOPDIR:=$(abspath .)
+SRCDIR=$(TOPDIR)/src
 PYTHON=$(shell which python)
 UV=$(shell which uv)
 
@@ -7,14 +8,21 @@ test:
 
 reformat:
 	# sort imports and remove unused imports
-	ruff check --select F401,I --fix
+	$(UV) tool run ruff check --select F401,I --fix
 	# reformat
-	ruff format
+	$(UV) tool run ruff format
 	# make an extended check with rules that might be triggered by reformat
-	ruff check --config ruff-extended.toml
+	$(UV) tool run ruff check --config ruff-extended.toml
 
 typecheck:
-	mypy --install-types --non-interactive --pretty --ignore-missing-imports --warn-unused-ignores $(SOURCE)
+	$(UV) tool run mypy --install-types --non-interactive --pretty --ignore-missing-imports --warn-unused-ignores $(SRCDIR)
+
+update_deps:
+	@echo "Updating ALL the dependencies"
+	$(UV) lock --upgrade
+
+dev_sync_deps:
+	$(UV) sync
 
 build: clean
 	$(UV) build
