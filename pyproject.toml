@@ -36,14 +36,11 @@ dependencies = [
 license-files = ["LICENSE"]
 
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools.package-data]
-hittade_client = ["py.typed"]
+[tool.hatch.build.targets.wheel]
+packages = ["src/hittade_client"]
 
 [dependency-groups]
 dev = [

@@ -97,7 +97,6 @@ python-hittade-client/
 │   └── test_async_client.py  # Async client tests (16 tests)
 ├── openapi.json           # API specification (source of truth)
 ├── pyproject.toml         # Project config with BSD-2-Clause license
-├── MANIFEST.in            # Package manifest (excludes tests from build)
 ├── LICENSE                # BSD 2-Clause License
 ├── README.md              # User documentation
 ├── DEVELOPMENT.md         # This file - development documentation
@@ -203,9 +202,8 @@ Potential improvements:
 6. **Install package:** Run `uv pip install -e .` if you added new files/modules
 
 ## Build Configuration
-The package is configured to exclude tests from distribution:
-- **MANIFEST.in** - Explicitly excludes tests directory
-- **pyproject.toml** - Configures setuptools to only package `src/hittade_client`
+The package uses hatchling as the build backend:
+- **pyproject.toml** - Configures hatchling to only package `src/hittade_client`
 - Build output includes only source code, LICENSE, and README
 - Use `make build` to create wheel and source distribution
 - Use `make clean` to remove build artifacts
