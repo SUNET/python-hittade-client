@@ -264,3 +264,21 @@ class TestAsyncHittadeClient:
         assert "authorization" in route.calls.last.request.headers
         # BasicAuth encodes as "Basic base64(username:password)"
         assert route.calls.last.request.headers["authorization"].startswith("Basic ")
+
+    @pytest.mark.asyncio
+    async def test_verify_ssl_default_true(self, base_url: str) -> None:
+        """Test that SSL verification is enabled by default."""
+        client = AsyncHittadeClient(base_url=base_url)
+        assert client.verify is True
+        assert client._client._transport._pool._ssl_context is not None
+        await client.close()
+
+    @pytest.mark.asyncio
+    async def test_verify_ssl_can_be_disabled(self, base_url: str) -> None:
+        """Test that SSL verification can be disabled."""
+        client = AsyncHittadeClient(base_url=base_url, verify=False)
+        assert client.verify is False
+        ssl_ctx = client._client._transport._pool._ssl_context
+        if ssl_ctx is not None:
+            assert ssl_ctx.check_hostname is False
+        await client.close()

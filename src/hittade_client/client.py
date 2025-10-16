@@ -1,6 +1,7 @@
 """HTTP client for the Hittade API."""
 
 from abc import ABC
+from ssl import SSLContext
 from typing import Any
 
 import httpx
@@ -20,6 +21,7 @@ class BaseHittadeClient(ABC):
         headers: dict[str, str] | None = None,
         follow_redirects: bool = True,
         auth: BasicAuth | None = None,
+        verify: SSLContext | str | bool = True,
     ) -> None:
         """Initialize the base Hittade client.
 
@@ -29,15 +31,21 @@ class BaseHittadeClient(ABC):
             headers: Optional custom headers
             follow_redirects: Whether to follow redirects
             auth: Optional BasicAuth credentials
+            verify: SSL verification. Can be:
+                - True: verify SSL certificates (default)
+                - False: disable SSL verification
+                - str: path to CA bundle file
+                - SSLContext: custom SSL context
         """
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.headers = headers
         self.follow_redirects = follow_redirects
         self.auth = httpx.BasicAuth(auth.username, auth.password) if auth else None
+        self.verify = verify
 
     @staticmethod
-    def _handle_response(response: httpx.Response) -> dict:
+    def _handle_response(response: httpx.Response) -> dict[str, Any] | list[Any]:
         """Handle HTTP response and raise errors if needed.
 
         Args:
@@ -57,7 +65,7 @@ class BaseHittadeClient(ABC):
         return response.json()
 
     @staticmethod
-    def _validate_paged_hosts(data: dict) -> PagedHostSchema:
+    def _validate_paged_hosts(data: dict[str, Any]) -> PagedHostSchema:
         """Validate and return paged hosts response.
 
         Args:
@@ -75,7 +83,7 @@ class BaseHittadeClient(ABC):
             raise HittadeValidationError(f"Failed to validate response: {e}") from e
 
     @staticmethod
-    def _validate_host_configs(data: list) -> list[HostConfigurationSchema]:
+    def _validate_host_configs(data: list[Any]) -> list[HostConfigurationSchema]:
         """Validate and return host configurations.
 
         Args:
@@ -93,7 +101,7 @@ class BaseHittadeClient(ABC):
             raise HittadeValidationError(f"Failed to validate response: {e}") from e
 
     @staticmethod
-    def _validate_combined_host(data: dict) -> CombinedHostSchema:
+    def _validate_combined_host(data: dict[str, Any]) -> CombinedHostSchema:
         """Validate and return combined host details.
 
         Args:
@@ -121,6 +129,7 @@ class HittadeClient(BaseHittadeClient):
         headers: dict[str, str] | None = None,
         follow_redirects: bool = True,
         auth: BasicAuth | None = None,
+        verify: SSLContext | str | bool = True,
     ) -> None:
         """Initialize the Hittade client.
 
@@ -130,14 +139,20 @@ class HittadeClient(BaseHittadeClient):
             headers: Optional custom headers
             follow_redirects: Whether to follow redirects
             auth: Optional BasicAuth credentials
+            verify: SSL verification. Can be:
+                - True: verify SSL certificates (default)
+                - False: disable SSL verification
+                - str: path to CA bundle file
+                - SSLContext: custom SSL context
         """
-        super().__init__(base_url, timeout, headers, follow_redirects, auth)
+        super().__init__(base_url, timeout, headers, follow_redirects, auth, verify)
         self._client = httpx.Client(
             base_url=self.base_url,
             timeout=self.timeout,
             headers=self.headers,
             follow_redirects=self.follow_redirects,
             auth=self.auth,
+            verify=self.verify,
         )
 
     def __enter__(self) -> "HittadeClient":
@@ -173,6 +188,7 @@ class HittadeClient(BaseHittadeClient):
         params = {"limit": limit, "offset": offset}
         response = self._client.get("/api/hosts", params=params)
         data = self._handle_response(response)
+        assert isinstance(data, dict)
         return self._validate_paged_hosts(data)
 
     def get_host_config(self, host_id: str) -> list[HostConfigurationSchema]:
@@ -192,6 +208,7 @@ class HittadeClient(BaseHittadeClient):
         """
         response = self._client.get(f"/api/host/{host_id}/config")
         data = self._handle_response(response)
+        assert isinstance(data, list)
         return self._validate_host_configs(data)
 
     def get_host_details(self, host_id: str) -> CombinedHostSchema:
@@ -209,6 +226,7 @@ class HittadeClient(BaseHittadeClient):
         """
         response = self._client.get(f"/api/host/{host_id}")
         data = self._handle_response(response)
+        assert isinstance(data, dict)
         return self._validate_combined_host(data)
 
 
@@ -222,6 +240,7 @@ class AsyncHittadeClient(BaseHittadeClient):
         headers: dict[str, str] | None = None,
         follow_redirects: bool = True,
         auth: BasicAuth | None = None,
+        verify: SSLContext | str | bool = True,
     ) -> None:
         """Initialize the async Hittade client.
 
@@ -231,14 +250,20 @@ class AsyncHittadeClient(BaseHittadeClient):
             headers: Optional custom headers
             follow_redirects: Whether to follow redirects
             auth: Optional BasicAuth credentials
+            verify: SSL verification. Can be:
+                - True: verify SSL certificates (default)
+                - False: disable SSL verification
+                - str: path to CA bundle file
+                - SSLContext: custom SSL context
         """
-        super().__init__(base_url, timeout, headers, follow_redirects, auth)
+        super().__init__(base_url, timeout, headers, follow_redirects, auth, verify)
         self._client = httpx.AsyncClient(
             base_url=self.base_url,
             timeout=self.timeout,
             headers=self.headers,
             follow_redirects=self.follow_redirects,
             auth=self.auth,
+            verify=self.verify,
         )
 
     async def __aenter__(self) -> "AsyncHittadeClient":
@@ -274,6 +299,7 @@ class AsyncHittadeClient(BaseHittadeClient):
         params = {"limit": limit, "offset": offset}
         response = await self._client.get("/api/hosts", params=params)
         data = self._handle_response(response)
+        assert isinstance(data, dict)
         return self._validate_paged_hosts(data)
 
     async def get_host_config(self, host_id: str) -> list[HostConfigurationSchema]:
@@ -293,6 +319,7 @@ class AsyncHittadeClient(BaseHittadeClient):
         """
         response = await self._client.get(f"/api/host/{host_id}/config")
         data = self._handle_response(response)
+        assert isinstance(data, list)
         return self._validate_host_configs(data)
 
     async def get_host_details(self, host_id: str) -> CombinedHostSchema:
@@ -310,4 +337,5 @@ class AsyncHittadeClient(BaseHittadeClient):
         """
         response = await self._client.get(f"/api/host/{host_id}")
         data = self._handle_response(response)
+        assert isinstance(data, dict)
         return self._validate_combined_host(data)
