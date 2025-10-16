@@ -1,6 +1,6 @@
 # Development Context for python-hittade-client
 
-> **For LLMs:** Read this entire document to understand the project state. All code is complete, tested, and follows project conventions. When making changes: (1) run `make reformat` after modifications, (2) run `make test` to verify tests pass, (3) maintain the existing architecture patterns (ABC base class, static validation methods, etc.).
+> **For LLMs:** Read this entire document to understand the project state. All code is complete, tested, and follows project conventions. When making changes: (1) run `make reformat` after modifications, (2) run `make test` to verify tests pass, (3) run `make typecheck` to verify type safety, (4) maintain the existing architecture patterns (ABC base class, static validation methods, etc.).
 
 ## Project Overview
 This is a Python HTTP client library for the Hittade API, built with httpx and pydantic. The library provides both synchronous and asynchronous clients with full type safety and comprehensive test coverage.
@@ -194,12 +194,15 @@ Potential improvements:
 - Date/time fields use ISO 8601 format
 
 ## Development Workflow
-1. **Before making changes:** Run `make test` to ensure baseline is passing
+1. **Before making changes:** Run `make test` and `make typecheck` to ensure baseline is passing
 2. **Make changes:** Follow existing patterns and conventions
 3. **Format code:** Run `make reformat` (runs ruff check + format + extended checks)
 4. **Run tests:** Run `make test` to verify changes
-5. **Build package:** Run `make build` to create distribution packages (tests are excluded)
-6. **Install package:** Run `uv pip install -e .` if you added new files/modules
+5. **Type check:** Run `make typecheck` to verify type safety
+6. **Build package:** Run `make build` to create distribution packages (tests are excluded)
+7. **Install package:** Run `uv pip install -e .` if you added new files/modules
+
+**After any code changes, always run:** `make reformat && make test && make typecheck`
 
 ## Build Configuration
 The package uses hatchling as the build backend:
