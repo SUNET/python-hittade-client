@@ -65,11 +65,13 @@ class BaseHittadeClient(ABC):
         return response.json()
 
     @staticmethod
-    def _validate_paged_hosts(data: dict[str, Any]) -> PagedHostSchema:
+    def _validate_paged_hosts(data: dict[str, Any], limit: int, offset: int) -> PagedHostSchema:
         """Validate and return paged hosts response.
 
         Args:
             data: Response data
+            limit: Limit used in the request
+            offset: Offset used in the request
 
         Returns:
             Validated paged host schema
@@ -78,9 +80,25 @@ class BaseHittadeClient(ABC):
             HittadeValidationError: If validation fails
         """
         try:
+            data["limit"] = limit
+            data["offset"] = offset
             return PagedHostSchema.model_validate(data)
         except ValidationError as e:
             raise HittadeValidationError(f"Failed to validate response: {e}") from e
+
+    @staticmethod
+    def _next_offset(paged_data: PagedHostSchema) -> int | None:
+        """Calculate the next offset for pagination.
+
+        Args:
+            paged_data: Paged host schema
+        Returns:
+            Next offset or None if there are no more results
+        """
+        next_offset = paged_data.offset + paged_data.limit
+        if next_offset >= paged_data.count:
+            return None
+        return next_offset
 
     @staticmethod
     def _validate_host_configs(data: list[Any]) -> list[HostConfigurationSchema]:
@@ -189,7 +207,25 @@ class HittadeClient(BaseHittadeClient):
         response = self._client.get("/api/hosts", params=params)
         data = self._handle_response(response)
         assert isinstance(data, dict)
-        return self._validate_paged_hosts(data)
+        return self._validate_paged_hosts(data, limit, offset)
+
+    def next_page(self, paged_data: PagedHostSchema) -> PagedHostSchema | None:
+        """Get the next page of hosts.
+
+        Args:
+            paged_data: Current paged host schema
+
+        Returns:
+            Next paged host schema or None if there are no more results
+
+        Raises:
+            HittadeAPIError: If the API request fails
+            HittadeValidationError: If response validation fails
+        """
+        next_offset = self._next_offset(paged_data)
+        if next_offset is None:
+            return None
+        return self.list_hosts(limit=paged_data.limit, offset=next_offset)
 
     def get_host_config(self, host_id: str) -> list[HostConfigurationSchema]:
         """Get host configuration.
@@ -300,7 +336,25 @@ class AsyncHittadeClient(BaseHittadeClient):
         response = await self._client.get("/api/hosts", params=params)
         data = self._handle_response(response)
         assert isinstance(data, dict)
-        return self._validate_paged_hosts(data)
+        return self._validate_paged_hosts(data, limit, offset)
+
+    async def next_page(self, paged_data: PagedHostSchema) -> PagedHostSchema | None:
+        """Get the next page of hosts.
+
+        Args:
+            paged_data: Current paged host schema
+
+        Returns:
+            Next paged host schema or None if there are no more results
+
+        Raises:
+            HittadeAPIError: If the API request fails
+            HittadeValidationError: If response validation fails
+        """
+        next_offset = self._next_offset(paged_data)
+        if next_offset is None:
+            return None
+        return await self.list_hosts(limit=paged_data.limit, offset=next_offset)
 
     async def get_host_config(self, host_id: str) -> list[HostConfigurationSchema]:
         """Get host configuration.

@@ -24,6 +24,8 @@ class PagedHostSchema(BaseModel):
 
     items: list[HostSchema]
     count: int
+    limit: int
+    offset: int
 
 
 class HostConfigurationSchema(BaseModel):
