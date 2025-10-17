@@ -70,7 +70,7 @@ class TestAsyncHittadeClient:
 
             assert result.count == 1
             assert len(result.items) == 1
-            assert result.items[0].id == 1
+            assert result.items[0].id == "1"
             assert result.items[0].hostname == "test.example.com"
 
         assert route.called
@@ -173,7 +173,7 @@ class TestAsyncHittadeClient:
             result = await client.get_host_details(host_id)
 
             # Verify host info
-            assert result.host.id == 1
+            assert result.host.id == "1"
             assert result.host.hostname == "test.example.com"
 
             # Verify details
@@ -282,3 +282,73 @@ class TestAsyncHittadeClient:
         if ssl_ctx is not None:
             assert ssl_ctx.check_hostname is False
         await client.close()
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_next_page_with_more_results(self, base_url: str, mock_host_data: dict) -> None:
+        """Test next_page when there are more results."""
+        # First page: offset=0, limit=2, count=5 (more results available)
+        first_page_data = {"items": [mock_host_data], "count": 5}
+        # Second page: offset=2, limit=2, count=5
+        second_page_data = {"items": [mock_host_data], "count": 5}
+
+        respx.get(f"{base_url}/api/hosts").mock(
+            side_effect=[
+                httpx.Response(200, json=first_page_data),
+                httpx.Response(200, json=second_page_data),
+            ]
+        )
+
+        async with AsyncHittadeClient(base_url=base_url) as client:
+            # Get first page
+            first_page = await client.list_hosts(limit=2, offset=0)
+            assert first_page.count == 5
+            assert first_page.limit == 2
+            assert first_page.offset == 0
+
+            # Get next page
+            second_page = await client.next_page(first_page)
+            assert second_page is not None
+            assert second_page.count == 5
+            assert second_page.limit == 2
+            assert second_page.offset == 2
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_next_page_no_more_results(self, base_url: str, mock_host_data: dict) -> None:
+        """Test next_page when there are no more results."""
+        # Last page: offset=4, limit=2, count=5 (offset + limit >= count)
+        last_page_data = {"items": [mock_host_data], "count": 5}
+
+        respx.get(f"{base_url}/api/hosts").mock(return_value=httpx.Response(200, json=last_page_data))
+
+        async with AsyncHittadeClient(base_url=base_url) as client:
+            # Get last page
+            last_page = await client.list_hosts(limit=2, offset=4)
+            assert last_page.count == 5
+            assert last_page.limit == 2
+            assert last_page.offset == 4
+
+            # Try to get next page (should return None)
+            next_page = await client.next_page(last_page)
+            assert next_page is None
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_next_page_exactly_at_end(self, base_url: str, mock_host_data: dict) -> None:
+        """Test next_page when offset + limit equals count."""
+        # Last page: offset=3, limit=2, count=5 (offset + limit == count)
+        last_page_data = {"items": [mock_host_data, mock_host_data], "count": 5}
+
+        respx.get(f"{base_url}/api/hosts").mock(return_value=httpx.Response(200, json=last_page_data))
+
+        async with AsyncHittadeClient(base_url=base_url) as client:
+            # Get last page
+            last_page = await client.list_hosts(limit=2, offset=3)
+            assert last_page.count == 5
+            assert last_page.limit == 2
+            assert last_page.offset == 3
+
+            # Try to get next page (should return None)
+            next_page = await client.next_page(last_page)
+            assert next_page is None
