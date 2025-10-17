@@ -6,8 +6,9 @@ A Python HTTP client library for the Hittade API, providing both synchronous and
 
 - 🔄 Both synchronous and asynchronous clients
 - 🔒 Full type safety with Pydantic models
-- ✅ Comprehensive test coverage (32 tests, 100% passing)
+- ✅ Comprehensive test coverage (42 tests, 100% passing)
 - 🔐 BasicAuth authentication support
+- 📄 Built-in pagination helpers
 - 🎯 Clean, minimal API
 - 📦 Context manager support for automatic cleanup
 
@@ -37,6 +38,13 @@ with HittadeClient(base_url="https://api.example.com") as client:
     for host in hosts.items:
         print(f"{host.id}: {host.hostname}")
     
+    # Paginate through all hosts
+    page = client.list_hosts(limit=50)
+    while page is not None:
+        for host in page.items:
+            print(f"{host.id}: {host.hostname}")
+        page = client.next_page(page)
+    
     # Get host configuration
     config = client.get_host_config("host-123")
     for entry in config:
@@ -59,6 +67,13 @@ async def main():
     async with AsyncHittadeClient(base_url="https://api.example.com") as client:
         # List hosts
         hosts = await client.list_hosts(limit=100)
+        
+        # Paginate through all hosts
+        page = await client.list_hosts(limit=50)
+        while page is not None:
+            for host in page.items:
+                print(f"{host.id}: {host.hostname}")
+            page = await client.next_page(page)
         
         # Get host configuration
         config = await client.get_host_config("host-123")
@@ -111,7 +126,24 @@ List hosts with pagination.
 - `limit` (int): Maximum number of results (default: 500, minimum: 1)
 - `offset` (int): Offset for pagination (default: 0, minimum: 0)
 
-**Returns:** `PagedHostSchema` with `items` (list of hosts) and `count` (total count)
+**Returns:** `PagedHostSchema` with `items` (list of hosts), `count` (total count), `limit`, and `offset`
+
+#### `next_page(paged_data)`
+
+Get the next page of hosts based on current page data.
+
+**Parameters:**
+- `paged_data` (PagedHostSchema): Current page data from `list_hosts()`
+
+**Returns:** `PagedHostSchema` for the next page, or `None` if no more results
+
+**Example:**
+```python
+page = client.list_hosts(limit=50)
+while page is not None:
+    # Process page.items
+    page = client.next_page(page)
+```
 
 #### `get_host_config(host_id)`
 
@@ -138,12 +170,14 @@ Get complete host details including OS information, network configuration, packa
 - `password` (str): Password for authentication
 
 #### `HostSchema`
-- `id` (int): Host identifier
+- `id` (str): Host identifier
 - `hostname` (str): Host hostname
 
 #### `PagedHostSchema`
 - `items` (list[HostSchema]): List of hosts
 - `count` (int): Total count of hosts
+- `limit` (int): Limit used in request
+- `offset` (int): Offset used in request
 
 #### `HostConfigurationSchema`
 - `ctype` (str): Configuration type

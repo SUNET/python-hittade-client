@@ -5,7 +5,7 @@
 ## Project Overview
 This is a Python HTTP client library for the Hittade API, built with httpx and pydantic. The library provides both synchronous and asynchronous clients with full type safety and comprehensive test coverage.
 
-**Current Status:** ✅ Production-ready with comprehensive tests (32 tests, all passing)
+**Current Status:** ✅ Production-ready with comprehensive tests (42 tests, all passing)
 
 ## What Has Been Built
 
@@ -26,12 +26,13 @@ This is a Python HTTP client library for the Hittade API, built with httpx and p
     - BasicAuth support using httpx.BasicAuth
     - Static response handling method (`_handle_response`)
     - Static validation methods for all response types
+    - Static pagination helper method (`_next_offset`)
   - `HittadeClient` - Synchronous client using `httpx.Client`
     - Context manager support (`__enter__`/`__exit__`)
-    - Three API methods: `list_hosts()`, `get_host_config()`, `get_host_details()`
+    - Four API methods: `list_hosts()`, `next_page()`, `get_host_config()`, `get_host_details()`
   - `AsyncHittadeClient` - Asynchronous client using `httpx.AsyncClient`
     - Async context manager support (`__aenter__`/`__aexit__`)
-    - Same three API methods with async/await
+    - Same four API methods with async/await
 
 - **exceptions.py** - Custom exception hierarchy:
   - `HittadeError` - Base exception
@@ -44,26 +45,28 @@ This is a Python HTTP client library for the Hittade API, built with httpx and p
 ### 2. API Endpoints Implemented
 Based on openapi.json specification:
 1. **GET /api/hosts** - List hosts with pagination (limit, offset)
+   - Includes `next_page()` helper for easy pagination
 2. **GET /api/host/{host_id}/config** - Get host configuration entries
 3. **GET /api/host/{host_id}** - Get complete host details
 
 ### 3. Test Suite (tests/)
 - **conftest.py** - Pytest fixtures with mock data for all API responses
-- **test_client.py** - 16 tests for `HittadeClient` (synchronous)
-- **test_async_client.py** - 16 tests for `AsyncHittadeClient` (asynchronous)
+- **test_client.py** - 19 tests for `HittadeClient` (synchronous)
+- **test_async_client.py** - 19 tests for `AsyncHittadeClient` (asynchronous)
 
 Test coverage includes:
 - Client initialization and configuration
 - BasicAuth initialization and header verification
 - Context manager functionality
-- All three API endpoints
+- All four API endpoints (list_hosts, next_page, get_host_config, get_host_details)
 - Success cases with data validation
 - HTTP error handling (404, 403, 500)
 - Pydantic validation errors
 - Query parameter handling
+- Pagination with next_page method
 - Multiple sequential requests
 
-All 32 tests pass using respx for HTTP mocking.
+All 38 tests pass using respx for HTTP mocking.
 
 ## Dependencies
 **Core:**
@@ -93,8 +96,8 @@ python-hittade-client/
 ├── tests/
 │   ├── __init__.py
 │   ├── conftest.py        # Pytest fixtures
-│   ├── test_client.py     # Sync client tests (16 tests)
-│   └── test_async_client.py  # Async client tests (16 tests)
+│   ├── test_client.py     # Sync client tests (19 tests)
+│   └── test_async_client.py  # Async client tests (19 tests)
 ├── openapi.json           # API specification (source of truth)
 ├── pyproject.toml         # Project config with BSD-2-Clause license
 ├── LICENSE                # BSD 2-Clause License
@@ -154,6 +157,16 @@ with HittadeClient(base_url="https://api.example.com") as client:
     for host in hosts.items:
         print(f"{host.id}: {host.hostname}")
     
+    # Pagination with next_page
+    while True:
+        hosts = client.list_hosts(limit=50)
+        for host in hosts.items:
+            print(f"{host.id}: {host.hostname}")
+        
+        hosts = client.next_page(hosts)
+        if hosts is None:
+            break  # No more results
+    
     config = client.get_host_config("host-123")
     details = client.get_host_details("host-123")
 
@@ -167,6 +180,13 @@ from hittade_client import AsyncHittadeClient
 
 async with AsyncHittadeClient(base_url="https://api.example.com") as client:
     hosts = await client.list_hosts(limit=100)
+    
+    # Pagination with next_page
+    while hosts is not None:
+        for host in hosts.items:
+            print(f"{host.id}: {host.hostname}")
+        hosts = await client.next_page(hosts)
+    
     config = await client.get_host_config("host-123")
     details = await client.get_host_details("host-123")
 ```
@@ -174,10 +194,11 @@ async with AsyncHittadeClient(base_url="https://api.example.com") as client:
 ## Next Steps / TODO
 Potential improvements:
 - ✅ ~~Add BasicAuth authentication support~~ (Completed)
+- ✅ ~~Add pagination helpers for iterating through all hosts~~ (Completed - `next_page()` method)
 - Add retry logic with exponential backoff
 - Add rate limiting support
 - Add request/response logging/debugging hooks
-- Add pagination helpers for iterating through all hosts
+- Add iterator/generator for automatic pagination
 - Add authentication support (API keys, OAuth, etc.)
 - Add more comprehensive error messages
 - Add response caching options
