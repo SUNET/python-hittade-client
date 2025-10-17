@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class BasicAuth(BaseModel):
@@ -15,8 +15,9 @@ class BasicAuth(BaseModel):
 class HostSchema(BaseModel):
     """Host schema."""
 
-    id: int
+    id: str
     hostname: str
+    model_config = ConfigDict(coerce_numbers_to_str=True)
 
 
 class PagedHostSchema(BaseModel):
