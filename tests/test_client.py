@@ -55,6 +55,43 @@ class TestHittadeClient:
         with HittadeClient(base_url=base_url) as client:
             assert client.base_url == base_url
 
+    def test_context_manager_reuse(self, base_url: str) -> None:
+        """Test that client can be reused after being closed."""
+        client = HittadeClient(base_url=base_url)
+
+        # First use
+        with client as c1:
+            assert c1.base_url == base_url
+            assert not c1._client.is_closed
+
+        # Client should be closed after exiting context
+        assert client._client.is_closed
+
+        # Second use - should reinitialize
+        with client as c2:
+            assert c2.base_url == base_url
+            assert not c2._client.is_closed
+
+        # Client should be closed again
+        assert client._client.is_closed
+
+    @respx.mock
+    def test_context_manager_reuse_with_requests(self, base_url: str, mock_paged_hosts_data: dict) -> None:
+        """Test that client can make requests after being reused."""
+        respx.get(f"{base_url}/api/hosts").mock(return_value=httpx.Response(200, json=mock_paged_hosts_data))
+
+        client = HittadeClient(base_url=base_url)
+
+        # First use
+        with client:
+            result1 = client.list_hosts()
+            assert result1.count == 1
+
+        # Second use - should work after being closed and reopened
+        with client:
+            result2 = client.list_hosts()
+            assert result2.count == 1
+
     @respx.mock
     def test_list_hosts_success(self, base_url: str, mock_paged_hosts_data: dict) -> None:
         """Test listing hosts successfully."""
