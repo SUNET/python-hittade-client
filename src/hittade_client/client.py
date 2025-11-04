@@ -164,7 +164,10 @@ class HittadeClient(BaseHittadeClient):
                 - SSLContext: custom SSL context
         """
         super().__init__(base_url, timeout, headers, follow_redirects, auth, verify)
-        self._client = httpx.Client(
+        self._client = self._init_client()
+
+    def _init_client(self) -> httpx.Client:
+        return httpx.Client(
             base_url=self.base_url,
             timeout=self.timeout,
             headers=self.headers,
@@ -175,6 +178,8 @@ class HittadeClient(BaseHittadeClient):
 
     def __enter__(self) -> "HittadeClient":
         """Context manager entry."""
+        if self._client.is_closed:
+            self._client = self._init_client()
         return self
 
     def __exit__(self, *args: Any) -> None:
@@ -293,7 +298,10 @@ class AsyncHittadeClient(BaseHittadeClient):
                 - SSLContext: custom SSL context
         """
         super().__init__(base_url, timeout, headers, follow_redirects, auth, verify)
-        self._client = httpx.AsyncClient(
+        self._client = self._init_client()
+
+    def _init_client(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(
             base_url=self.base_url,
             timeout=self.timeout,
             headers=self.headers,
@@ -304,6 +312,8 @@ class AsyncHittadeClient(BaseHittadeClient):
 
     async def __aenter__(self) -> "AsyncHittadeClient":
         """Async context manager entry."""
+        if self._client.is_closed:
+            self._client = self._init_client()
         return self
 
     async def __aexit__(self, *args: Any) -> None:
