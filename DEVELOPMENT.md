@@ -86,7 +86,7 @@ All 38 tests pass using respx for HTTP mocking.
 
 ## Project Structure
 ```
-python-hittade-client/
+hittade-client/
 ├── src/hittade_client/
 │   ├── __init__.py        # Public API exports
 │   ├── client.py          # BaseHittadeClient, HittadeClient, AsyncHittadeClient

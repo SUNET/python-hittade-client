@@ -1,6 +1,6 @@
-# python-hittade-client
+# Hittade Client
 
-A Python HTTP client library for the Hittade API, providing both synchronous and asynchronous interfaces with full type safety.
+A Python HTTP client library for the [Hittade API](https://github.com/SUNET/hittade-server/), providing both synchronous and asynchronous interfaces with full type safety.
 
 ## Features
 
@@ -15,13 +15,13 @@ A Python HTTP client library for the Hittade API, providing both synchronous and
 ## Installation
 
 ```bash
-pip install python-hittade-client
+pip install hittade-client
 ```
 
 Or with uv:
 
 ```bash
-uv pip install python-hittade-client
+uv pip install hittade-client
 ```
 
 ## Quick Start
