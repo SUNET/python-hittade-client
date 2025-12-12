@@ -1,6 +1,6 @@
 [project]
 name = "hittade-client"
-version = "0.1.1"
+version = "0.1.2"
 description = "Client library for the Hittade API"
 authors = [{ name = "Johan Lundberg", email = "lundberg@sunet.se" }]
 license = "BSD-2-Clause"

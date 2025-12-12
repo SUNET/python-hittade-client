@@ -1,5 +1,6 @@
 """HTTP client for the Hittade API."""
 
+import logging
 from abc import ABC
 from ssl import SSLContext
 from typing import Any
@@ -9,6 +10,8 @@ from pydantic import ValidationError
 
 from .exceptions import HittadeAPIError, HittadeValidationError
 from .models import BasicAuth, CombinedHostSchema, HostConfigurationSchema, PagedHostSchema
+
+logger = logging.getLogger(__name__)
 
 
 class BaseHittadeClient(ABC):
@@ -57,6 +60,14 @@ class BaseHittadeClient(ABC):
         Raises:
             HittadeAPIError: If the API returns an error
         """
+        logger.debug(
+            "HTTP %s %s -> %s",
+            response.request.method,
+            response.request.url,
+            response.status_code,
+        )
+        logger.debug("Response content: %s", response.text)
+
         try:
             response.raise_for_status()
         except httpx.HTTPStatusError as e:
